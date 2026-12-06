@@ -40,6 +40,12 @@ def test_fold_and_tokens_are_accent_insensitive() -> None:
     assert tokens("Los plazas del Ayuntamiento") == ["plazas", "ayuntamiento"]
 
 
+def test_stopwords_are_filtered_with_and_without_accent() -> None:
+    assert tokens("más") == []
+    assert tokens("mas") == []
+    assert tokens("los más plazas") == ["plazas"]
+
+
 def test_bundled_corpus_loads_all_documents() -> None:
     assert len(DirectoryCorpus().all_documents()) == 11
 
