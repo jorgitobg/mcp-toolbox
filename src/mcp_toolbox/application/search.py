@@ -9,24 +9,22 @@ from mcp_toolbox.domain.models import BoeDocument, SearchHit
 from mcp_toolbox.domain.ports import DocumentSource
 
 _TOKEN = re.compile(r"[a-z0-9]{3,}")
-_STOP = frozenset(
-    [
-        "los",
-        "las",
-        "del",
-        "que",
-        "con",
-        "por",
-        "una",
-        "para",
-        "como",
-        "más",
-        "sus",
-        "este",
-        "esta",
-        "son",
-        "han",
-    ]
+_STOP_WORDS = (
+    "los",
+    "las",
+    "del",
+    "que",
+    "con",
+    "por",
+    "una",
+    "para",
+    "como",
+    "más",
+    "sus",
+    "este",
+    "esta",
+    "son",
+    "han",
 )
 TITLE_WEIGHT = 3
 SNIPPET_LEN = 240
@@ -35,6 +33,10 @@ SNIPPET_LEN = 240
 def fold(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower())
     return "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
+
+
+# Folded once at import so accented entries ("más") match the folded tokens.
+_STOP = frozenset(fold(w) for w in _STOP_WORDS)
 
 
 def tokens(text: str) -> list[str]:
