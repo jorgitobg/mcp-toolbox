@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+import xml.parsers.expat
 from datetime import date
 
 from mcp_toolbox.domain.models import BoeDocument
@@ -19,11 +20,24 @@ def _text(root: ET.Element, path: str) -> str:
     return _clean("".join(el.itertext())) if el is not None else ""
 
 
-def parse_boe(payload: bytes) -> BoeDocument:
+def _reject_dtd(*_: object) -> None:
+    raise ValueError("XML with a DTD or entity declaration is not accepted")
+
+
+def parse_xml(payload: bytes) -> ET.Element:
+    """Parse XML, refusing DTDs. Expat does the check, so any encoding is covered."""
+    guard = xml.parsers.expat.ParserCreate()
+    guard.StartDoctypeDeclHandler = _reject_dtd
+    guard.EntityDeclHandler = _reject_dtd
     try:
-        root = ET.fromstring(payload)
-    except ET.ParseError as exc:
+        guard.Parse(payload, True)
+        return ET.fromstring(payload)
+    except (ET.ParseError, xml.parsers.expat.ExpatError, LookupError) as exc:
         raise ValueError(f"invalid XML: {exc}") from exc
+
+
+def parse_boe(payload: bytes) -> BoeDocument:
+    root = parse_xml(payload)
     doc_id = _text(root, "metadatos/identificador")
     title = _text(root, "metadatos/titulo")
     if not doc_id or not title:
