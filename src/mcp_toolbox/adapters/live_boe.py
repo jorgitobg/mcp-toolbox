@@ -81,6 +81,8 @@ class LiveBoeSource:
             if isinstance(reason, TimeoutError):
                 raise LiveBoeError("BOE request timed out") from exc
             raise LiveBoeError(f"BOE request failed: {reason}") from exc
+        except ValueError as exc:  # e.g. a malformed redirect target
+            raise LiveBoeError(f"BOE request failed: {exc}") from exc
         if len(payload) > MAX_BYTES:
             raise LiveBoeError(f"BOE response too large (over {MAX_BYTES} bytes)")
         try:
@@ -94,4 +96,6 @@ class LiveBoeSource:
             raise LiveBoeError(f"unusable BOE response: {exc}") from exc
         if doc.id != doc_id:
             raise LiveBoeError(f"BOE returned a different document than {doc_id}")
+        if not doc.paragraphs:
+            raise LiveBoeError(f"unusable BOE response: no text in {doc_id}")
         return doc

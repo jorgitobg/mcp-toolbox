@@ -20,6 +20,56 @@ def _text(root: ET.Element, path: str) -> str:
     return _clean("".join(el.itertext())) if el is not None else ""
 
 
+_BLOCKS = frozenset(
+    {
+        "p",
+        "blockquote",
+        "table",
+        "caption",
+        "thead",
+        "tbody",
+        "tfoot",
+        "tr",
+        "ul",
+        "ol",
+        "li",
+        "dl",
+        "dt",
+        "dd",
+        "div",
+        "br",
+    }
+)
+
+
+def _blocks(body: ET.Element) -> tuple[str, ...]:
+    """All text under <texto> in document order, one entry per block or table row."""
+    out: list[str] = []
+    buffer: list[str] = []
+
+    def flush() -> None:
+        if text := _clean("".join(buffer)):
+            out.append(text)
+        buffer.clear()
+
+    def walk(el: ET.Element, in_row: bool) -> None:
+        breaks = el.tag in _BLOCKS and not in_row
+        if breaks:
+            flush()
+        elif el.tag in _BLOCKS or el.tag in ("td", "th"):
+            buffer.append(" ")
+        buffer.append(el.text or "")
+        for child in el:
+            walk(child, in_row or el.tag == "tr")
+            buffer.append(child.tail or "")
+        if breaks:
+            flush()
+
+    walk(body, False)
+    flush()
+    return tuple(out)
+
+
 def _reject_dtd(*_: object) -> None:
     raise ValueError("XML with a DTD or entity declaration is not accepted")
 
@@ -47,7 +97,8 @@ def parse_boe(payload: bytes) -> BoeDocument:
         published = date(int(raw[:4]), int(raw[4:6]), int(raw[6:8]))
     except ValueError:
         published = None
-    paragraphs = tuple(t for p in root.findall("texto/p") if (t := _clean("".join(p.itertext()))))
+    body = root.find("texto")
+    paragraphs = _blocks(body) if body is not None else ()
     return BoeDocument(
         id=doc_id,
         title=title,

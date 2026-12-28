@@ -59,7 +59,7 @@ mcp-toolbox --live
 - Only ids like `BOE-A-YYYY-NNNNN` (1 to 5 final digits), only from `https://www.boe.es/diario_boe/xml.php`. No redirects, 10 s timeout, 5 MB cap, XML with a DTD or entity declarations refused, last 32 documents cached in memory.
 - One document per lookup: no search over live data, no crawling or bulk download. `search_boe` and `boe://index` cover the bundled corpus only.
 - Fetched text is external content and reaches the model as it is (it can include names of people): treat it as data, not instructions.
-- Verified against the real service with two manual requests on 2026-12-29 ([ADR 0005](docs/adr/0005-opt-in-live-boe-source.md)); the format can change upstream.
+- Checked against the real service with a few manual requests on 2026-12-29 ([ADR 0005](docs/adr/0005-opt-in-live-boe-source.md)); the format can change upstream.
 
 **Reuse of BOE data.** Reuse is subject to the conditions of the [BOE legal notice](https://www.boe.es/informacion/aviso_legal/index.php): cite the Agencia Estatal Boletín Oficial del Estado as the source and do not distort the meaning of the information. Read the notice for the full terms, and apply data protection law to any personal data in a document.
 

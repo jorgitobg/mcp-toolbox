@@ -18,7 +18,7 @@
 | `BOE-A-2026-23039` | HTTP 200, `application/xml`, 2913 bytes, same structure as the bundled documents |
 | `BOE-A-2026-99999` (does not exist) | HTTP 200, `text/html`, `<error><descripcion>…</descripcion></error>` |
 
-So "not found" is detected from the `<error>` root, not only from a 404. The responses are stored in `tests/fixtures/` (the first one trimmed). The Python fetcher itself has not been run against the real service; its tests use a stubbed opener, and all tests are offline.
+So "not found" is detected from the `<error>` root, not only from a 404. The responses are stored in `tests/fixtures/` (the first one trimmed). Afterwards the Python fetcher was run once for each of the two ids: it parsed the first and reported the second as not found. All tests are offline and use a stubbed opener.
 
 **Trade-offs.**
 
