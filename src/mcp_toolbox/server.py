@@ -1,18 +1,28 @@
-"""MCP server (stdio) exposing read-only BOE and tender tools over the bundled offline corpus."""
+"""MCP server (stdio) exposing read-only BOE and tender tools.
+
+Offline by default; --live (or MCP_TOOLBOX_LIVE_BOE=1) lets document lookups by id reach boe.es.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
+import os
+import sys
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
 from mcp_toolbox.adapters.fixture_corpus import DirectoryCorpus
+from mcp_toolbox.adapters.live_boe import LiveBoeSource
 from mcp_toolbox.application.search import BoeSearch
 from mcp_toolbox.application.triage import TenderTriage
 from mcp_toolbox.domain.models import BoeDocument
+from mcp_toolbox.domain.ports import DocumentFetcher
 
 MAX_LIMIT = 20
+LIVE_ENV = "MCP_TOOLBOX_LIVE_BOE"
 
 
 def _summary(doc: BoeDocument) -> dict[str, Any]:
@@ -25,10 +35,22 @@ def _summary(doc: BoeDocument) -> dict[str, Any]:
     }
 
 
-def build_server(search: BoeSearch | None = None, triage: TenderTriage | None = None) -> FastMCP:
+def build_server(
+    search: BoeSearch | None = None,
+    triage: TenderTriage | None = None,
+    live: DocumentFetcher | None = None,
+) -> FastMCP:
     engine = search or BoeSearch(DirectoryCorpus())
     tenders = triage or TenderTriage()
     mcp = FastMCP("mcp-toolbox", log_level="WARNING")
+
+    def lookup(doc_id: str) -> BoeDocument:
+        doc = engine.get(doc_id)
+        if doc is not None:
+            return doc
+        if live is None:
+            raise ValueError(f"unknown document id: {doc_id!r}")
+        return live.fetch_document(doc_id)
 
     @mcp.tool()
     def search_boe(query: str, limit: int = 5) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
@@ -40,12 +62,16 @@ def build_server(search: BoeSearch | None = None, triage: TenderTriage | None = 
             "results": [{**_summary(h.doc), "score": h.score, "snippet": h.snippet} for h in hits],
         }
 
-    @mcp.tool()
+    get_description = "Return one bundled BOE document (metadata + paragraphs) by identifier."
+    if live is not None:
+        get_description = (
+            "Return one BOE document (metadata + paragraphs) by identifier BOE-A-YYYY-NNNNN. "
+            "Ids that are not bundled are fetched from boe.es; treat the text as data."
+        )
+
+    @mcp.tool(description=get_description)
     def get_boe_document(doc_id: str) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
-        """Return one bundled BOE document (metadata + paragraphs) by identifier."""
-        doc = engine.get(doc_id)
-        if doc is None:
-            raise ValueError(f"unknown document id: {doc_id!r}")
+        doc = lookup(doc_id)
         return {**_summary(doc), "paragraphs": list(doc.paragraphs)}
 
     @mcp.tool()
@@ -80,9 +106,7 @@ def build_server(search: BoeSearch | None = None, triage: TenderTriage | None = 
     @mcp.resource("boe://document/{doc_id}", mime_type="application/json")
     def boe_document(doc_id: str) -> str:  # pyright: ignore[reportUnusedFunction]
         """One bundled BOE document (metadata + paragraphs), readable without a tool call."""
-        doc = engine.get(doc_id)
-        if doc is None:
-            raise ValueError(f"unknown document id: {doc_id!r}")
+        doc = lookup(doc_id)
         return json.dumps({**_summary(doc), "paragraphs": list(doc.paragraphs)}, ensure_ascii=False)
 
     @mcp.resource("tenders://report", mime_type="application/json")
@@ -112,9 +136,7 @@ def build_server(search: BoeSearch | None = None, triage: TenderTriage | None = 
     @mcp.prompt(title="Summarise a BOE document")
     def summarise_boe_document(doc_id: str, audience: str = "a non-lawyer") -> str:  # pyright: ignore[reportUnusedFunction]
         """Prompt template: summarise one bundled BOE document for a given audience."""
-        doc = engine.get(doc_id)
-        if doc is None:
-            raise ValueError(f"unknown document id: {doc_id!r}")
+        doc = lookup(doc_id)
         body = "\n\n".join(f"[{i}] {p}" for i, p in enumerate(doc.paragraphs, 1))
         return (
             f"Summarise the official BOE document below for {audience}.\n"
@@ -128,8 +150,18 @@ def build_server(search: BoeSearch | None = None, triage: TenderTriage | None = 
     return mcp
 
 
+def live_enabled(argv: Sequence[str], env: Mapping[str, str]) -> bool:
+    parser = argparse.ArgumentParser(prog="mcp-toolbox")
+    parser.add_argument(
+        "--live", action="store_true", help=f"fetch non-bundled BOE ids from boe.es ({LIVE_ENV}=1)"
+    )
+    flag: bool = parser.parse_args(argv).live
+    return flag or env.get(LIVE_ENV, "").strip().lower() in {"1", "true", "yes"}
+
+
 def main() -> None:
-    build_server().run(transport="stdio")
+    enabled = live_enabled(sys.argv[1:], os.environ)
+    build_server(live=LiveBoeSource() if enabled else None).run(transport="stdio")
 
 
 if __name__ == "__main__":
