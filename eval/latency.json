@@ -1,0 +1,16 @@
+{
+  "synthetic_documents": 1100,
+  "queries": 30,
+  "repeats": 2,
+  "python": "3.14.9",
+  "before": {
+    "build_ms": 0.0,
+    "query_median_ms": 924.463,
+    "query_p95_ms": 1779.14
+  },
+  "after": {
+    "build_ms": 1730.16,
+    "query_median_ms": 18.152,
+    "query_p95_ms": 37.302
+  }
+}

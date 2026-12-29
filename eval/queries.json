@@ -1,0 +1,37 @@
+{
+ "note": "Hand-labelled over the 11 bundled documents, by the author of the change after reading the corpus. 'heldout' was written before the normaliser and not used to tune it.",
+ "dev": [
+  {"query": "policía local", "relevant": ["BOE-A-2026-23049"]},
+  {"query": "policías locales", "relevant": ["BOE-A-2026-23049"]},
+  {"query": "plaza subalterno", "relevant": ["BOE-A-2026-23041"]},
+  {"query": "plazas subalterno", "relevant": ["BOE-A-2026-23041"]},
+  {"query": "subalternas", "relevant": ["BOE-A-2026-23041"]},
+  {"query": "agentes de policía", "relevant": ["BOE-A-2026-23049"]},
+  {"query": "administrativa Tarragona", "relevant": ["BOE-A-2026-23045"]},
+  {"query": "psicologa Almoradi", "relevant": ["BOE-A-2026-23037"]},
+  {"query": "técnicos de prevención de riesgos", "relevant": ["BOE-A-2026-23061"]},
+  {"query": "tecnico cultura Formentera", "relevant": ["BOE-A-2026-23057"]},
+  {"query": "interventor Lleida", "relevant": ["BOE-A-2026-23033"]},
+  {"query": "emplazamiento de personas interesadas", "relevant": ["BOE-A-2026-23097"]},
+  {"query": "puigcerda administrativos", "relevant": ["BOE-A-2026-23053"]},
+  {"query": "normas de reparto Audiencia Nacional", "relevant": ["BOE-A-2026-23065"]},
+  {"query": "subvenciones alquiler vivienda", "relevant": []},
+  {"query": "bombero forestal", "relevant": []},
+  {"query": "becas de comedor escolar", "relevant": []}
+ ],
+ "heldout": [
+  {"query": "psicólogos servicios sociales", "relevant": ["BOE-A-2026-23037"]},
+  {"query": "ocho subalternos en Málaga", "relevant": ["BOE-A-2026-23041"]},
+  {"query": "policia de Castellón", "relevant": ["BOE-A-2026-23049"]},
+  {"query": "personal administrativo de Girona", "relevant": ["BOE-A-2026-23053"]},
+  {"query": "prevención de riesgo laboral", "relevant": ["BOE-A-2026-23061"]},
+  {"query": "tesoreros e interventores", "relevant": ["BOE-A-2026-23097"]},
+  {"query": "apoyo a las familias", "relevant": ["BOE-A-2026-23085"]},
+  {"query": "protección internacional en Ceuta", "relevant": ["BOE-A-2026-23065"]},
+  {"query": "puestos de intervención de la diputación", "relevant": ["BOE-A-2026-23033"]},
+  {"query": "técnica de culturas", "relevant": ["BOE-A-2026-23057"]},
+  {"query": "licitación obras carreteras", "relevant": []},
+  {"query": "enfermería hospitalaria", "relevant": []},
+  {"query": "plazas de maestro", "relevant": []}
+ ]
+}
