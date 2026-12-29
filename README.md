@@ -6,7 +6,7 @@ A small, tested [MCP](https://modelcontextprotocol.io) server that lets an AI cl
 
 One server, four read-only tools, five resources (three of them templates) and one prompt, stdio transport, built on the official Python SDK (`mcp>=1.12,<2`):
 
-- `search_boe(query, limit=5)`: ranked keyword search (accent- and plural-insensitive, title matches weigh 3x) with snippets and source URLs.
+- `search_boe(query, limit=5)`: ranked keyword search (accent-insensitive; matches regular plurals plus listed exceptions; title matches weigh 3x) with snippets and source URLs.
 - `get_boe_document(doc_id)`: metadata and paragraphs of one document; unknown ids return an MCP tool error.
 - `triage_tenders(verdict=None, query=None, limit=10)`: lists the recorded [open-tender-radar](https://github.com/jorgitobg/open-tender-radar) report (10 public TED/PLACSP tenders screened against a fictional profile on 2026-11-04) with GO / REVIEW / NO_GO and per-criterion evidence. Rule-based screening, not bid advice; evidence like "days left" is frozen at the recording date. Provenance in `src/mcp_toolbox/data/tenders/SOURCES.md`.
 - `get_tender(tender_id)`: one recorded tender with its per-criterion evidence; accepts `412026` or `PLACSP:412026`; unknown ids (or a wrong source prefix) return an MCP tool error.
@@ -73,8 +73,9 @@ Hexagonal: `domain/` (models, `DocumentSource` port), `application/search.py`, `
 
 ## Limitations
 
-- Keyword counting only: plural folding and gender folding for a short list of job words; no general stemming, phrases or semantics. Folding can also widen a match ("administrativos" matches "contencioso-administrativo") and lower a ranking.
-- Search quality is measured on 30 hand-labelled queries over 11 documents (`python scripts/eval_search.py`, results in `eval/`); too small to generalise from.
+- Keyword counting only: folding of regular plurals plus listed exceptions, and gender folding for a short list of job words; no general stemming, phrases or semantics. Folding can also widen a match ("administrativos" matches "contencioso-administrativo") and lower a ranking.
+- Known false merges: "Valls" matches "Valle", "sede" matches "sed", and "secretaría" matches "secretario" (the office and the person).
+- Search quality is measured on 30 hand-labelled queries over 11 documents (`python scripts/eval_search.py`, results in `eval/`); too small to generalise from. Latency figures (`eval/latency.json`) depend on the machine.
 - Static snapshots (11 BOE documents, one tender report); no live BOE, TED or PLACSP access, and the tender report is a copy, not a live call into open-tender-radar.
 - stdio only; no HTTP transport or auth.
 - `mcp` 2.x is not supported; pinned below 2. Measured on 2.3.0 ([ADR 0004](docs/adr/0004-mcp-2x-compatibility-measured.md)): the suite (after renames and one adapted in-process test), demo and wheel pass, but error messages for unknown ids and invalid verdicts lose their reason text for clients. Earlier notes in [ADR 0003](docs/adr/0003-mcp-2x-migration-evaluation.md).

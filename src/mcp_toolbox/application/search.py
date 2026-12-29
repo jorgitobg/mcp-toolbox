@@ -60,8 +60,30 @@ _GENDERED = (
 _GENDER = {stem + "a": stem + "o" for stem in _GENDERED} | {"interventora": "interventor"}
 
 
+# Words the suffix rules below get wrong: singulars ending in -s, and short -z nouns.
+_EXCEPTIONS = {
+    form: singular
+    for singular, plural in (
+        ("ingles", "ingleses"),
+        ("interes", "intereses"),
+        ("luz", "luces"),
+        ("mes", "meses"),
+        ("pais", "paises"),
+        ("vez", "veces"),
+        ("voz", "voces"),
+    )
+    for form in (singular, plural)
+}
+
+
 def normalise(token: str) -> str:
-    """Matching key for a folded token; singular and plural share it. Not a real word."""
+    """Matching key for a folded token. Not a real word.
+
+    Singular and plural share it for regular plurals (-s, or -es after d, j, l, n, r, y, z)
+    and for the words in ``_EXCEPTIONS``; other irregular forms may not.
+    """
+    if token in _EXCEPTIONS:
+        return _EXCEPTIONS[token]
     if len(token) > 3 and token.endswith("s"):
         token = token[:-1]
     # "locales" -> "locale" -> "local"; the singular "alcalde" is cut the same way.

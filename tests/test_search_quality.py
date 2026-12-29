@@ -31,6 +31,26 @@ def test_normalise_joins_plural_and_person_gender(a: str, b: str) -> None:
     assert normalise(a) == normalise(b)
 
 
+@pytest.mark.parametrize(
+    ("singular", "plural"),
+    [
+        ("mes", "meses"),
+        ("interes", "intereses"),
+        ("pais", "paises"),
+        ("ingles", "ingleses"),
+        ("vez", "veces"),
+        ("voz", "voces"),
+        ("luz", "luces"),
+    ],
+)
+def test_normalise_joins_listed_exceptions(singular: str, plural: str) -> None:
+    assert normalise(singular) == normalise(plural)
+
+
+def test_normalise_does_not_merge_interes_with_inter() -> None:
+    assert normalise("interes") != normalise("inter")
+
+
 @pytest.mark.parametrize(("a", "b"), [("plaza", "plazo"), ("puesto", "puesta"), ("caso", "casa")])
 def test_normalise_keeps_distinct_words_apart(a: str, b: str) -> None:
     assert normalise(a) != normalise(b)
