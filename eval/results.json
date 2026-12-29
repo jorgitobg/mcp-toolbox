@@ -1,0 +1,35 @@
+{
+  "corpus_documents": 11,
+  "baseline": {
+    "dev": {
+      "answerable_queries": 14,
+      "recall_at_3": 0.786,
+      "mrr": 0.768,
+      "no_answer_queries": 3,
+      "no_answer_returned_nothing": 3
+    },
+    "heldout": {
+      "answerable_queries": 10,
+      "recall_at_3": 0.9,
+      "mrr": 0.808,
+      "no_answer_queries": 3,
+      "no_answer_returned_nothing": 2
+    }
+  },
+  "new": {
+    "dev": {
+      "answerable_queries": 14,
+      "recall_at_3": 1.0,
+      "mrr": 0.857,
+      "no_answer_queries": 3,
+      "no_answer_returned_nothing": 3
+    },
+    "heldout": {
+      "answerable_queries": 10,
+      "recall_at_3": 1.0,
+      "mrr": 0.817,
+      "no_answer_queries": 3,
+      "no_answer_returned_nothing": 2
+    }
+  }
+}

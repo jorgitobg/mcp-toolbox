@@ -1,9 +1,11 @@
-"""Keyword search over BOE documents: accent-insensitive term counting, no ML."""
+"""Keyword search over BOE documents: accent- and number-insensitive term counting, no ML."""
 
 from __future__ import annotations
 
 import re
 import unicodedata
+from collections import Counter
+from dataclasses import dataclass
 
 from mcp_toolbox.domain.models import BoeDocument, SearchHit
 from mcp_toolbox.domain.ports import DocumentSource
@@ -43,9 +45,57 @@ def tokens(text: str) -> list[str]:
     return [t for t in _TOKEN.findall(fold(text)) if t not in _STOP]
 
 
-def _snippet(doc: BoeDocument, terms: set[str]) -> str:
-    for para in doc.paragraphs:
-        if terms & set(tokens(para)):
+# Gender is only folded for these person nouns/adjectives. A blanket -a/-o rule would
+# merge unrelated words (plaza/plazo, puesto/puesta).
+_GENDERED = (
+    "administrativ",
+    "funcionari",
+    "interesad",
+    "psicolog",
+    "secretari",
+    "subaltern",
+    "tecnic",
+    "tesorer",
+)
+_GENDER = {stem + "a": stem + "o" for stem in _GENDERED} | {"interventora": "interventor"}
+
+
+def normalise(token: str) -> str:
+    """Matching key for a folded token; singular and plural share it. Not a real word."""
+    if len(token) > 3 and token.endswith("s"):
+        token = token[:-1]
+    # "locales" -> "locale" -> "local"; the singular "alcalde" is cut the same way.
+    if len(token) > 3 and token.endswith("e") and token[-2] in "cdjlnry":
+        token = token[:-1]
+    # "juez" / "jueces" -> "juez"
+    if len(token) > 3 and token.endswith("c"):
+        token = token[:-1] + "z"
+    return _GENDER.get(token, token)
+
+
+def _keys(text: str) -> list[str]:
+    return [normalise(t) for t in tokens(text)]
+
+
+@dataclass(frozen=True, slots=True)
+class _Indexed:
+    doc: BoeDocument
+    weights: Counter[str]
+    paragraph_keys: tuple[frozenset[str], ...]
+
+
+def _index(doc: BoeDocument) -> _Indexed:
+    paragraphs = [_keys(p) for p in doc.paragraphs]
+    weights = Counter(k for keys in paragraphs for k in keys)
+    for key in _keys(doc.title):
+        weights[key] += TITLE_WEIGHT
+    return _Indexed(doc, weights, tuple(frozenset(keys) for keys in paragraphs))
+
+
+def _snippet(entry: _Indexed, terms: set[str]) -> str:
+    doc = entry.doc
+    for para, keys in zip(doc.paragraphs, entry.paragraph_keys, strict=True):
+        if terms & keys:
             return para[:SNIPPET_LEN]
     return (doc.paragraphs[0] if doc.paragraphs else doc.title)[:SNIPPET_LEN]
 
@@ -53,18 +103,17 @@ def _snippet(doc: BoeDocument, terms: set[str]) -> str:
 class BoeSearch:
     def __init__(self, source: DocumentSource) -> None:
         self._docs = source.all_documents()
+        self._index = tuple(_index(d) for d in self._docs)
 
     def search(self, query: str, limit: int = 5) -> list[SearchHit]:
-        terms = set(tokens(query))
+        terms = set(_keys(query))
         if not terms or limit < 1:
             return []
         hits: list[SearchHit] = []
-        for doc in self._docs:
-            title_toks = tokens(doc.title)
-            body_toks = tokens(" ".join(doc.paragraphs))
-            score = sum(TITLE_WEIGHT * title_toks.count(t) + body_toks.count(t) for t in terms)
+        for entry in self._index:
+            score = sum(entry.weights[t] for t in terms)
             if score:
-                hits.append(SearchHit(doc, score, _snippet(doc, terms)))
+                hits.append(SearchHit(entry.doc, score, _snippet(entry, terms)))
         hits.sort(key=lambda h: (-h.score, h.doc.id))
         return hits[:limit]
 

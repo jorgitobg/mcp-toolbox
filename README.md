@@ -1,12 +1,12 @@
 # mcp-toolbox
 
-A small, tested [MCP](https://modelcontextprotocol.io) server that lets an AI client search and read official Spanish BOE documents. It is the start of a toolbox of narrow servers reusing the adapters of [open-tender-radar](https://github.com/jorgitobg/open-tender-radar) and [sovereign-rag](https://github.com/jorgitobg/sovereign-rag).
+A small, tested [MCP](https://modelcontextprotocol.io) server that lets an AI client search and read official Spanish BOE documents. It is the start of a toolbox of narrow servers. It does not import code from [open-tender-radar](https://github.com/jorgitobg/open-tender-radar) or [sovereign-rag](https://github.com/jorgitobg/sovereign-rag); from the former it only bundles a recorded report.
 
 ## Current status (v0.1)
 
 One server, four read-only tools, five resources (three of them templates) and one prompt, stdio transport, built on the official Python SDK (`mcp>=1.12,<2`):
 
-- `search_boe(query, limit=5)`: ranked keyword search (accent-insensitive, title matches weigh 3x) with snippets and source URLs.
+- `search_boe(query, limit=5)`: ranked keyword search (accent- and plural-insensitive, title matches weigh 3x) with snippets and source URLs.
 - `get_boe_document(doc_id)`: metadata and paragraphs of one document; unknown ids return an MCP tool error.
 - `triage_tenders(verdict=None, query=None, limit=10)`: lists the recorded [open-tender-radar](https://github.com/jorgitobg/open-tender-radar) report (10 public TED/PLACSP tenders screened against a fictional profile on 2026-11-04) with GO / REVIEW / NO_GO and per-criterion evidence. Rule-based screening, not bid advice; evidence like "days left" is frozen at the recording date. Provenance in `src/mcp_toolbox/data/tenders/SOURCES.md`.
 - `get_tender(tender_id)`: one recorded tender with its per-criterion evidence; accepts `412026` or `PLACSP:412026`; unknown ids (or a wrong source prefix) return an MCP tool error.
@@ -55,9 +55,9 @@ The demo spawns the real server as a subprocess and talks to it with the officia
 ```text
 tools: get_boe_document, get_tender, search_boe, triage_tenders
 search_boe('plazas Subalterno Ayuntamiento'): 3 result(s)
-  BOE-A-2026-23041 score=8 Resolución de 28 de octubre de 2026, del Ayuntamiento de Torrox (Málaga), referente a la c
+  BOE-A-2026-23041 score=9 Resolución de 28 de octubre de 2026, del Ayuntamiento de Torrox (Málaga), referente a la c
   BOE-A-2026-23049 score=8 Resolución de 29 de octubre de 2026, del Ayuntamiento de Borriana/Burriana (Castellón/Cast
-  BOE-A-2026-23045 score=7 Resolución de 29 de octubre de 2026, del Ayuntamiento de Tarragona, Instituto Municipal de
+  BOE-A-2026-23037 score=7 Resolución de 28 de octubre de 2026, del Ayuntamiento de Almoradí (Alicante/Alacant), refe
 get_boe_document(BOE-A-2026-23041): 6 paragraphs, https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-23041
 triage_tenders(verdict='GO'): 1 of 10 matched
   [GO] PLACSP:412026 Servicios de operación del Centro de Operaciones de Segurida
@@ -73,7 +73,8 @@ Hexagonal: `domain/` (models, `DocumentSource` port), `application/search.py`, `
 
 ## Limitations
 
-- Keyword counting only: no stemming, phrases or semantics.
+- Keyword counting only: plural folding and gender folding for a short list of job words; no general stemming, phrases or semantics. Folding can also widen a match ("administrativos" matches "contencioso-administrativo") and lower a ranking.
+- Search quality is measured on 30 hand-labelled queries over 11 documents (`python scripts/eval_search.py`, results in `eval/`); too small to generalise from.
 - Static snapshots (11 BOE documents, one tender report); no live BOE, TED or PLACSP access, and the tender report is a copy, not a live call into open-tender-radar.
 - stdio only; no HTTP transport or auth.
 - `mcp` 2.x is not supported; pinned below 2. Measured on 2.3.0 ([ADR 0004](docs/adr/0004-mcp-2x-compatibility-measured.md)): the suite (after renames and one adapted in-process test), demo and wheel pass, but error messages for unknown ids and invalid verdicts lose their reason text for clients. Earlier notes in [ADR 0003](docs/adr/0003-mcp-2x-migration-evaluation.md).
