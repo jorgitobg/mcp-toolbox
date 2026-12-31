@@ -6,17 +6,13 @@ from them and an unlisted key is dropped.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal, TypedDict, get_args
 
-from pydantic import BeforeValidator, Field
+from pydantic import Field
 
 MAX_LIMIT = 20
 
 Verdict = Literal["GO", "REVIEW", "NO_GO"]
-
-
-def _upper(value: object) -> object:
-    return value.upper() if isinstance(value, str) else value
 
 
 Query = Annotated[str, Field(description="Keywords, accent-insensitive.")]
@@ -29,10 +25,14 @@ Limit = Annotated[
     ),
 ]
 DocId = Annotated[str, Field(description="BOE identifier, e.g. BOE-A-2026-23041.")]
+# The enum is advertised, not enforced here: the tool accepts any letter case and rejects
+# other values with its own short message.
 VerdictFilter = Annotated[
-    Verdict | None,
-    BeforeValidator(_upper),
-    Field(description="Only tenders with this verdict (any letter case)."),
+    str | None,
+    Field(
+        description="Only tenders with this verdict (any letter case).",
+        json_schema_extra={"enum": [*get_args(Verdict), None]},
+    ),
 ]
 TenderQuery = Annotated[
     str | None, Field(description="Words that must all appear in the title or buyer.")

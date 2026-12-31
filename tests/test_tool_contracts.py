@@ -14,11 +14,6 @@ from mcp_toolbox.server import build_server
 TOOLS = {"search_boe", "get_boe_document", "triage_tenders", "get_tender"}
 
 
-def _enum(schema: dict[str, Any]) -> list[str]:
-    options: list[dict[str, Any]] = schema.get("anyOf", [schema])
-    return next(o["enum"] for o in options if "enum" in o)
-
-
 async def test_contracts_over_stdio_and_payloads_match_for_every_record() -> None:
     params = StdioServerParameters(command=sys.executable, args=["-m", "mcp_toolbox"])
     async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
@@ -34,7 +29,7 @@ async def test_contracts_over_stdio_and_payloads_match_for_every_record() -> Non
                 assert prop.get("description"), f"{tool.name}.{name}"
 
         triage_in = tools["triage_tenders"].inputSchema["properties"]
-        assert _enum(triage_in["verdict"]) == ["GO", "REVIEW", "NO_GO"]
+        assert triage_in["verdict"]["enum"] == ["GO", "REVIEW", "NO_GO", None]
         for name in ("search_boe", "triage_tenders"):
             limit = tools[name].inputSchema["properties"]["limit"]
             assert (limit["minimum"], limit["maximum"]) == (1, 20)
@@ -60,6 +55,10 @@ async def test_contracts_over_stdio_and_payloads_match_for_every_record() -> Non
             assert await check("get_tender", {"tender_id": row["id"]}) == row
         everything = await check("triage_tenders", {"limit": 9999})
         assert everything["tenders"] == list(TenderTriage().all())
+        bad = await session.call_tool("triage_tenders", {"verdict": "maybe"})
+        assert bad.isError
+        assert "pydantic" not in bad.content[0].text  # type: ignore[union-attr]
+        assert "verdict must be one of GO, REVIEW, NO_GO" in bad.content[0].text  # type: ignore[union-attr]
         lower = await check("triage_tenders", {"verdict": "go", "limit": 0})
         assert lower["count"] == 1
 
