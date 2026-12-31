@@ -6,6 +6,8 @@ A small, tested [MCP](https://modelcontextprotocol.io) server that lets an AI cl
 
 One server, four read-only tools, five resources (three of them templates) and one prompt, stdio transport, built on the official Python SDK (`mcp>=1.12,<2`):
 
+Every tool publishes a typed output schema and described parameters, and advertises `readOnlyHint` (`openWorldHint` is false except for `get_boe_document` with the live source on). `limit` is advertised as 1 to 20 and clamped.
+
 - `search_boe(query, limit=5)`: ranked keyword search (accent-insensitive, title matches weigh 3x) with snippets and source URLs.
 - `get_boe_document(doc_id)`: metadata and paragraphs of one document; unknown ids return an MCP tool error. With the [live source](#live-boe-source-opt-in) enabled it also fetches ids that are not bundled.
 - `triage_tenders(verdict=None, query=None, limit=10)`: lists the recorded [open-tender-radar](https://github.com/jorgitobg/open-tender-radar) report (10 public TED/PLACSP tenders screened against a fictional profile on 2026-11-04) with GO / REVIEW / NO_GO and per-criterion evidence. Rule-based screening, not bid advice; evidence like "days left" is frozen at the recording date. Provenance in `src/mcp_toolbox/data/tenders/SOURCES.md`.

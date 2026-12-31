@@ -65,6 +65,8 @@ async def surface() -> dict[str, Any]:
                 t.name,
                 t.description,
                 json.dumps(_attr(t, "inputSchema", "input_schema"), sort_keys=True),
+                json.dumps(_attr(t, "outputSchema", "output_schema"), sort_keys=True),
+                t.annotations.model_dump_json(exclude_none=True) if t.annotations else None,
             )
             for t in tools
         )
@@ -73,6 +75,7 @@ async def surface() -> dict[str, Any]:
             out[f"call:{name}:{json.dumps(args)}"] = [
                 _attr(res, "isError", "is_error"),
                 [c.text for c in res.content],  # type: ignore[union-attr]
+                _attr(res, "structuredContent", "structured_content"),
             ]
         for uri in RESOURCES:
             out[f"resource:{uri}"] = await _read(session, uri)
